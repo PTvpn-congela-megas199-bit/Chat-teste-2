@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Pro Firebase</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; background: #f0f2f5; }
+        #auth-area, #chat-area { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        input { padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        #listaDeMensagens { flex: 1; overflow-y: auto; list-style: none; padding: 0; margin: 10px; }
+        #listaDeMensagens li { background: white; margin-bottom: 5px; padding: 8px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-area">
+        <h2>Entrar ou Registrar</h2>
+        <input type="email" id="email" placeholder="E-mail">
+        <input type="password" id="senha" placeholder="Senha">
+        <button onclick="registrar()">Registrar</button>
+        <button onclick="logar()">Login</button>
+        <button onclick="recuperarSenha()" style="background: #6c757d;">Esqueci minha senha</button>
+    </div>
+
+    <div id="chat-area" style="display:none;">
+        <div style="display:flex; justify-content:space-between;">
+            <h3>Chat Online</h3>
+            <button onclick="sair()" style="background: #dc3545;">Sair</button>
+        </div>
+        <ul id="listaDeMensagens"></ul>
+        <input type="text" id="mensagem" placeholder="Sua mensagem...">
+        <button onclick="enviarMensagem()">Enviar</button>
+    </div>
+<div id="lista-online">
+    <h3>Usuários Online:</h3>
+    <ul id="usuarios-lista"></ul>
+</div>
+
+    <script>
+        // --- SUAS CONFIGURAÇÕES DO FIREBASE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCfMaQ2N5b8KHdAjX11tXVc3kakNQkVhMg",
+            authDomain: "base-de-dados-8060d.firebaseapp.com",
+            projectId: "base-de-dados-8060d",
+            storageBucket: "base-de-dados-8060d.firebasestorage.app",
+            messagingSenderId: "91146907783",
+            appId: "1:91146907783:web:e7b28d3282152d19184822",
+            measurementId: "G-9RCRL2V12Q"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Monitor de estado (Login/Logout automático)
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                document.getElementById('auth-area').style.display = 'none';
+                document.getElementById('chat-area').style.display = 'flex';
+            } else {
+                document.getElementById('auth-area').style.display = 'flex';
+                document.getElementById('chat-area').style.display = 'none';
+            }
+        });
+
+        // Funções de Autenticação
+        function registrar() {
+            auth.createUserWithEmailAndPassword(document.getElementById('email').value, document.getElementById('senha').value)
+                .catch(e => alert(e.message));
+        }
+
+        function logar() {
+            auth.signInWithEmailAndPassword(document.getElementById('email').value, document.getElementById('senha').value)
+                .catch(e => alert(e.message));
+        }
+
+        function sair() { auth.signOut(); }
+
+        function recuperarSenha() {
+            auth.sendPasswordResetEmail(document.getElementById('email').value)
+                .then(() => alert("Link enviado ao seu e-mail!"))
+                .catch(e => alert(e.message));
+        }
+
+        // Funções do Chat
+        function enviarMensagem() {
+            const input = document.getElementById('mensagem');
+            if (!input.value.trim()) return;
+            db.collection("mensagens").add({
+                texto: auth.currentUser.email + ": " + input.value,
+                data: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            input.value = "";
+        }
+
+        db.collection("mensagens").orderBy("data").onSnapshot((snapshot) => {
+            const lista = document.getElementById('listaDeMensagens');
+            lista.innerHTML = "";
+            snapshot.forEach((doc) => {
+                lista.innerHTML += `<li>${doc.data().texto}</li>`;
+            });
+        });
+    </script>
+</body>
+</html>
